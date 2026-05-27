@@ -15,6 +15,7 @@ let simpleLightboxGallery;
 //1 function fetchImages
 //2 fun onSubmitForm
 //3 fun markup
+
 //4 create simpleLightboxGallery;
 //5 fun loadNewCards
 //6 fun createObserver
