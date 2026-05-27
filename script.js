@@ -12,6 +12,17 @@ let isLoading = false;
 
 let simpleLightboxGallery;
 
+const makeToast = (message, method = "info", title = "Info") => {
+  if (typeof iziToast[method] !== "function") {
+    method = "info";
+  }
+  iziToast[method]({
+    title: title,
+    message: message,
+    position: "topRight",
+  });
+};
+
 //1 function fetchImages
 //2 fun onSubmitForm
 //3 fun markup
@@ -21,36 +32,92 @@ let simpleLightboxGallery;
 //6 fun createObserver
 //7 add IziToast
 
-
-async function fetchImages(params) {
-     const response = await fetch(
-   `${BASE_URL}?image_type=photo&orientation=horizontal&q=${query}&page=${page}&per_page=12&key=${API_KEY}`
+async function fetchImages() {
+  const response = await fetch(
+    `${BASE_URL}?image_type=photo&orientation=horizontal&q=${query}&page=${page}&per_page=12&key=${API_KEY}`,
   );
-  const data = await response.json()
-  return data
+  const data = await response.json();
+  return data;
 }
 
-form.addEventListener("submit", onSubmitForm)
+form.addEventListener("submit", onSubmitForm);
 
 async function onSubmitForm(e) {
-    e.preventDefault()
-    const value = e.target.elements.query.value
-    console.log(value);
-    if (!value) {
-        console.log("enter valid value");
-        return
-    }
-    query = value
-    const data = await fetchImages()
+  e.preventDefault();
+  if (isLoading) {
+    return;
+  }
+  const value = e.target.elements.query.value;
+  console.log(value);
+  if (!value) {
+    makeToast("Enter valid value", "error", "Error");
+    return;
+  }
+  query = value;
+  try {
+    page = 1;
+    isLoading = true;
+    const data = await fetchImages();
+    isLoading = false;
     console.log(data);
-    const pictures = data.hits
+    const pictures = data.hits;
     console.log(pictures);
-    createPicturesMarkup(pictures)
+    pictureContainer.innerHTML = "";
+
+    createPicturesMarkup(pictures);
+    // create modal
+    simpleLightboxGallery = new SimpleLightbox(".gallery a");
+    // add observer
+    const lastCard = document.querySelector(".photo-card:last-child");
+    if (lastCard) {
+      observer.observe(lastCard);
+    }
+  } catch (error) {
+    console.log("Error!");
+  }
+}
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((entry) => {
+    if (entry.isIntersecting) {
+      console.log("!!!!");
+      observer.unobserve(entry.target);
+      loadNewPictures();
+    }
+  });
+});
+
+async function loadNewPictures(params) {
+  try {
+    page += 1;
+    isLoading = true;
+    const data = await fetchImages();
+    isLoading = false;
+    console.log(data);
+    const countOfPages = data.totalHits / PER_PAGE;
+    if (page > countOfPages) {
+      alert("No more pictures");
+      return;
+    }
+    const pictures = data.hits;
+    console.log(pictures);
+    createPicturesMarkup(pictures);
+    // update modal
+    simpleLightboxGallery.refresh();
+    // add observer
+    const lastCard = document.querySelector(".photo-card:last-child");
+    if (lastCard) {
+      observer.observe(lastCard);
+    }
+  } catch (error) {
+    makeToast("Enter valid value", "error", "Error");
+  }
 }
 
 function createPicturesMarkup(arrOfImages) {
-    const markup = arrOfImages.map((img) => {
-        return `<div class="photo-card">
+  const markup = arrOfImages
+    .map((img) => {
+      return `<div class="photo-card">
         <a class="gallery-link" href=${img.largeImageURL}>
           <img src=${img.webformatURL} alt="" class="gallery-image"/>
         </a>
@@ -72,8 +139,9 @@ function createPicturesMarkup(arrOfImages) {
             ${img.downloads}
           </p>
         </div>
-      </div>`
-    }).join(" ")
+      </div>`;
+    })
+    .join(" ");
 
-    pictureContainer.insertAdjacentHTML("beforeend", markup)
+  pictureContainer.insertAdjacentHTML("beforeend", markup);
 }
