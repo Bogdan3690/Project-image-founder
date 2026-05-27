@@ -110,7 +110,7 @@ async function loadNewPictures(params) {
       observer.observe(lastCard);
     }
   } catch (error) {
-    makeToast("Enter valid value", "error", "Error");
+    makeToast(error.message, "error", "Oops");
   }
 }
 
