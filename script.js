@@ -26,11 +26,12 @@ const makeToast = (message, method = "info", title = "Info") => {
 //1 function fetchImages
 //2 fun onSubmitForm
 //3 fun markup
-
 //4 create simpleLightboxGallery;
 //5 fun loadNewCards
 //6 fun createObserver
 //7 add IziToast
+
+//done
 
 async function fetchImages() {
   const response = await fetch(
@@ -61,9 +62,16 @@ async function onSubmitForm(e) {
     isLoading = false;
     console.log(data);
     const pictures = data.hits;
+    if (pictures.length === 0) {
+  makeToast(
+    "There are no images matching your search query. Please try again!",
+    "warning",
+    "Oops"
+  );
+  return;
+}
     console.log(pictures);
     pictureContainer.innerHTML = "";
-
     createPicturesMarkup(pictures);
     // create modal
     simpleLightboxGallery = new SimpleLightbox(".gallery a");
@@ -73,7 +81,11 @@ async function onSubmitForm(e) {
       observer.observe(lastCard);
     }
   } catch (error) {
-    console.log("Error!");
+    makeToast(
+  "Something went wrong. Please try again later.",
+  "error",
+  "Error"
+);
   }
 }
 
@@ -94,11 +106,15 @@ async function loadNewPictures(params) {
     const data = await fetchImages();
     isLoading = false;
     console.log(data);
-    const countOfPages = data.totalHits / PER_PAGE;
-    if (page > countOfPages) {
-      alert("No more pictures");
-      return;
-    }
+const countOfPages = Math.ceil(data.totalHits / PER_PAGE);
+if (page >= countOfPages) {
+  makeToast(
+    "You've reached the end of search results.",
+    "info",
+    "Info"
+  );
+  return;
+}
     const pictures = data.hits;
     console.log(pictures);
     createPicturesMarkup(pictures);
